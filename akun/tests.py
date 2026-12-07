@@ -82,6 +82,49 @@ class RegisterLoginTests(TestCase):
         self.assertNotIn("_auth_user_id", self.client.session)
 
 
+class AccountDRFAPITests(TestCase):
+    def setUp(self):
+        self.user = make_user("apiuser", bio="Bio API")
+
+    def test_login_menggunakan_session_cookie_dan_format_lama(self):
+        response = self.client.post(reverse("akun:api_login"), {
+            "username": "apiuser", "password": PASSWORD,
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["status"], True)
+        self.assertEqual(response.json()["username"], "apiuser")
+        self.assertIn("sessionid", response.cookies)
+        profile_response = self.client.get(reverse("akun:api_profil"))
+        self.assertEqual(profile_response.json()["profile"]["bio"], "Bio API")
+
+    def test_api_profil_edit_dan_toggle_memakai_session(self):
+        self.client.login(username="apiuser", password=PASSWORD)
+        response = self.client.post(reverse("akun:api_edit_profil"), {"bio": "Bio baru"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["profile"]["bio"], "Bio baru")
+        response = self.client.post(reverse("akun:api_toggle_seller"))
+        self.assertTrue(response.json()["profile"]["is_seller"])
+
+    def test_register_api_mengembalikan_kesalahan_form_dan_session(self):
+        response = self.client.post(reverse("akun:api_register"), {
+            "username": "pengguna-api", "password1": "abc", "password2": "xyz",
+        })
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(response.json()["status"])
+        self.assertIsInstance(response.json()["errors"]["password2"][0]["message"], str)
+        response = self.client.post(reverse("akun:api_register"), {
+            "username": "pengguna-api", "password1": "SangatKuat123!", "password2": "SangatKuat123!",
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["status"], True)
+        self.assertIn("_auth_user_id", self.client.session)
+
+    def test_endpoint_profil_anonim_mempertahankan_format_401(self):
+        response = self.client.get(reverse("akun:api_profil"))
+        self.assertEqual(response.status_code, 401)
+        self.assertEqual(response.json(), {"status": False, "message": "Belum login."})
+
+
 class ProfilViewTests(TestCase):
 
     def setUp(self):
