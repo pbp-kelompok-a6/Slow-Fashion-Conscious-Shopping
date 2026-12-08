@@ -57,6 +57,17 @@ class ReviewAPIView(APIView):
         is_target_owner = user.is_authenticated and user.id == target_owner_id
         my_review = reviews.filter(user=user).first() if user.is_authenticated else None
 
+        # Alasan tombol "Tulis ulasan" disembunyikan, untuk ditampilkan di aplikasi
+        label = target["type"]
+        if not user.is_authenticated:
+            review_message = "Masuk dulu untuk menulis ulasan."
+        elif is_target_owner:
+            review_message = f"Kamu tidak bisa mengulas {label} milikmu sendiri."
+        elif my_review is not None:
+            review_message = f"Kamu sudah mengulas {label} ini."
+        else:
+            review_message = ""
+
         return Response({
             "status": True,
             "target": target,
@@ -65,6 +76,7 @@ class ReviewAPIView(APIView):
             "rata_rata": rata_rata,
             # can_review: tombol "Tulis ulasan" boleh ditampilkan di aplikasi
             "can_review": user.is_authenticated and not is_target_owner and my_review is None,
+            "review_message": review_message,
             "is_target_owner": is_target_owner,
             "my_review_id": str(my_review.id) if my_review else None,
             "reviews": ReviewSerializer(
