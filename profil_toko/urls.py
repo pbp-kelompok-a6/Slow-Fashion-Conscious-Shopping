@@ -1,9 +1,22 @@
 from django.urls import path
-from . import views
+from . import api, views
 
 app_name = "profil_toko"
 
 urlpatterns = [
+    # Web service Django REST Framework untuk aplikasi Flutter.
+    # Path khusus (saya, buka, size-chart) harus di atas path <username>.
+    path("api/saya/", api.MyStoreAPIView.as_view(), name="api_toko_saya"),
+    path("api/buka/", api.OpenStoreAPIView.as_view(), name="api_buka_toko"),
+    path("api/size-chart/", api.SizeChartListAPIView.as_view(), name="api_size_chart_list"),
+    path("api/size-chart/tambah/", api.SizeChartCreateAPIView.as_view(), name="api_size_chart_create"),
+    path("api/size-chart/<int:pk>/edit/", api.SizeChartEditAPIView.as_view(), name="api_size_chart_edit"),
+    path("api/size-chart/<int:pk>/hapus/", api.SizeChartDeleteAPIView.as_view(), name="api_size_chart_delete"),
+    path("api/<str:username>/", api.StoreDetailAPIView.as_view(), name="api_store_detail"),
+    path("api/<str:username>/produk/", api.StoreProductsAPIView.as_view(), name="api_store_products"),
+    path("api/<str:username>/edit/", api.EditStoreAPIView.as_view(), name="api_edit_toko"),
+    path("api/<str:username>/tutup/", api.CloseStoreAPIView.as_view(), name="api_tutup_toko"),
+
     path("buka/", views.buka_toko, name="buka_toko"),
     path("saya/", views.toko_saya, name="toko_saya"),
     path("size-chart/", views.size_chart_list, name="size_chart_list"),
