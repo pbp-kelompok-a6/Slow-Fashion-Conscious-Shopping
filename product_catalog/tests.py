@@ -6,6 +6,8 @@ from akun.models import Profile
 from listing.models import Product
 from .models import WishlistItem
 
+from .filters import parse_price, _clean_list
+
 
 class CatalogWishlistTests(TestCase):
     @classmethod
@@ -98,6 +100,16 @@ class CatalogWishlistAjaxTests(TestCase):
         empty = self.client.get("/katalog/json/", {"q": "absent"}, **self.ajax).json()
         self.assertEqual(empty["count"], 0)
         self.assertIn("Produk tidak ditemukan", empty["html"])
+
+    def test_demo(self):
+            from decimal import Decimal
+            dummy = parse_price("85.000")
+            self.assertEqual(dummy, Decimal('85000'))
+
+    def test_demo2(self): 
+        output = _clean_list(["", "", "bla", "Bla"])
+        self.assertEqual(output, ["bla"])
+            
 
     def test_ajax_explicit_state_is_idempotent_and_survives_reload(self):
         self.client.force_login(self.user)
