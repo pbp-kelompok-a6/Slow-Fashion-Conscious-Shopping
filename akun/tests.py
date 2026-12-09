@@ -97,6 +97,16 @@ class AccountDRFAPITests(TestCase):
         profile_response = self.client.get(reverse("akun:api_profil"))
         self.assertEqual(profile_response.json()["profile"]["bio"], "Bio API")
 
+    def test_login_salah_mengembalikan_pesan_indonesia(self):
+        response = self.client.post(reverse("akun:api_login"), {
+            "username": "apiuser", "password": "password-salah",
+        })
+        self.assertEqual(response.status_code, 401)
+        self.assertEqual(response.json(), {
+            "status": False,
+            "message": "Username atau password salah.",
+        })
+
     def test_api_profil_edit_dan_toggle_memakai_session(self):
         self.client.login(username="apiuser", password=PASSWORD)
         response = self.client.post(reverse("akun:api_edit_profil"), {"bio": "Bio baru"})
@@ -112,12 +122,39 @@ class AccountDRFAPITests(TestCase):
         self.assertEqual(response.status_code, 400)
         self.assertFalse(response.json()["status"])
         self.assertIsInstance(response.json()["errors"]["password2"][0]["message"], str)
+        self.assertEqual(
+            response.json()["errors"]["password2"][0]["message"],
+            "Konfirmasi password belum sama.",
+        )
         response = self.client.post(reverse("akun:api_register"), {
             "username": "pengguna-api", "password1": "SangatKuat123!", "password2": "SangatKuat123!",
         })
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["status"], True)
         self.assertIn("_auth_user_id", self.client.session)
+
+        response = self.client.post(reverse("akun:api_register"), {
+            "username": "pengguna-api",
+            "password1": "SangatKuat123!",
+            "password2": "SangatKuat123!",
+        })
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(
+            response.json()["errors"]["username"][0]["message"],
+            "Nama pengguna sudah digunakan.",
+        )
+
+        response = self.client.post(reverse("akun:api_register"), {
+            "username": "pendek",
+            "password1": "1234567",
+            "password2": "1234567",
+        })
+        self.assertEqual(response.status_code, 400)
+        password_errors = [
+            error["message"]
+            for error in response.json()["errors"].get("password1", [])
+        ]
+        self.assertIn("Password minimal 8 karakter.", password_errors)
 
     def test_endpoint_profil_anonim_mempertahankan_format_401(self):
         response = self.client.get(reverse("akun:api_profil"))
